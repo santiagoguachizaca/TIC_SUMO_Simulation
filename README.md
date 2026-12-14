@@ -33,7 +33,7 @@ La configuración actual usa una red de 300 m por arista y una demanda de Weibul
 3. Ejecutar `DQN/dqn.ipynb`.
 4. Ejecutar `Comparativa/comparacion_estrategias.ipynb`.
 
-El script de comparación genera cinco rutas con semillas 42--46, evalúa los tres controladores y guarda métricas, pruebas estadísticas y figuras en `Comparativa/resultados/`.
+El script de comparación genera cinco rutas con semillas de evaluación 47--51 (no usadas en el entrenamiento; la 42 genera la ruta de entrenamiento), evalúa los tres controladores y guarda métricas, pruebas estadísticas y figuras en `Comparativa/resultados/`. La demora total se calcula desde `tripinfo/` como `timeLoss + departDelay`. Medias actuales: espera dentro de la red DQN 28,84 s, Q-Learning 45,33 s y tiempo fijo 56,51 s; cola 15,25, 27,88 y 37,83 vehículos; demora total 777,11, 446,00 y 292,09 s; vehículos completados en la hora 1802,8, 2181,2 y 2400,8. DQN tiene menor espera y cola internas, pero mayor demora total; el tiempo fijo muestra el orden inverso.
 
 ---
 
@@ -59,30 +59,21 @@ Tesis/
 │   ├── baseline.ipynb                   # Simulación de línea base
 │   └── resultados/
 │       ├── metricas.csv                 # Métricas temporales
-│       ├── tripinfo.xml                 # Info de viajes por vehículo
 │       └── bin_edges_calibrados.npz     # Límites de discretización
 ├── Q-Learning/
 │   ├── qlearning.ipynb                  # Entrenamiento Q-Learning
 │   └── resultados/
 │       ├── qlearning.pkl                # Tabla Q serializada
-│       ├── metricas.csv
-│       └── tripinfo.xml
+│       └── metricas.csv
 ├── DQN/
 │   ├── dqn.ipynb                        # Entrenamiento DQN
 │   └── resultados/
 │       ├── best_model.zip               # Mejor modelo DQN
 │       ├── dqn_ultimo.zip               # Último modelo DQN
-│       ├── metricas.csv
-│       └── tripinfo.xml
+│       └── metricas.csv
 ├── Tratamiento_Datos/
-│   └── procesamiento_aforos.ipynb       # Procesamiento de conteos vehiculares
-├── dashboard/
-│   ├── app.py                           # Aplicación Streamlit
-│   ├── utils.py                         # Funciones de carga de datos
-│   ├── run.sh                           # Script de inicio
-│   ├── requirements.txt
-│   └── README.md
-├── .venv/                               # Entorno virtual Python 3.14.5
+│   ├── procesamiento_aforos.ipynb       # Procesamiento de conteos vehiculares
+│   └── imagen_tabla_13.png
 └── .gitignore
 ```
 
@@ -92,30 +83,28 @@ Tesis/
 
 ### 3.1 Software
 
-- **Python 3.14.5** (o superior)
-- **SUMO 1.26.0** o superior (con `SUMO_HOME` configurado)
+- **Python 3.14.10** (o superior)
+- **SUMO 1.28.0** (con `SUMO_HOME` configurado)
 - **Git** (para clonar el repositorio)
 
 ### 3.2 Dependencias de Python
 
-Las dependencias están gestionadas en `/home/santiago/Documentos/Tesis/.venv/`. Paquetes principales:
+Las dependencias se instalan en un entorno virtual local (`.venv/`, no versionado). Versiones usadas en el proyecto:
 
 | Paquete | Versión | Uso |
 |---|---|---|
-| sumo-rl | 1.2.x | Entorno de simulación para RL |
-| stable-baselines3 | 2.x | Implementación de DQN |
-| gymnasium | 0.29.x | Framework de entornos RL |
-| pandas | 2.1.x | Manipulación de datos |
-| numpy | 1.26.x | Cálculo numérico |
-| torch | 2.x | Redes neuronales (DQN) |
-| streamlit | 1.59.x | Dashboard web |
-| plotly | 5.x | Gráficos interactivos |
-| lxml | 5.x | Parsing de XML |
-
-Para instalar las dependencias del dashboard:
+| sumo-rl | 1.4.5 | Entorno de simulación para RL |
+| stable-baselines3 | 2.9.0 | Implementación de DQN |
+| gymnasium | 1.3.0 | Framework de entornos RL |
+| pandas | 3.0.3 | Manipulación de datos |
+| numpy | 2.4.6 | Cálculo numérico |
+| torch | 2.13.0 | Redes neuronales (DQN) |
+| matplotlib | 3.11.0 | Figuras de la comparativa |
 
 ```bash
-/home/santiago/Documentos/Tesis/.venv/bin/pip install streamlit plotly pandas lxml
+python3 -m venv .venv
+source .venv/bin/activate
+pip install sumo-rl stable-baselines3 gymnasium pandas numpy torch matplotlib
 ```
 
 ---
@@ -373,42 +362,7 @@ Extensión del agente Q-Learning base que incluye:
 
 ## 9. Dashboard
 
-**Directorio:** `dashboard/`
-
-Aplicación web basada en Streamlit para visualizar y comparar resultados.
-
-### 9.1 Archivos
-
-| Archivo | Líneas | Descripción |
-|---|---|---|
-| app.py | 525 | Aplicación principal |
-| utils.py | 190 | Funciones de carga y procesamiento |
-| run.sh | 11 | Script de inicio |
-| requirements.txt | 4 | Dependencias |
-
-### 9.2 Funcionalidades
-
-1. **Selector de escenario:** Tiempos Fijos, Q-Learning, DQN.
-2. **Carga de archivos personalizados:** Subida de CSV y XML para reemplazar datos originales.
-3. **KPI Cards:** Métricas clave con indicadores de mejora porcentual.
-4. **Tabla comparativa:** Los 3 escenarios con formato a 2 decimales y resaltado de mejores valores.
-5. **Gráficos interactivos (Plotly):**
-   - Evolución temporal de colas y tiempos de espera.
-   - Distribución por tipo de vehículo (pie chart + bar chart).
-   - Patrón de demanda Weibull (barras + línea de espera promedio).
-
-### 9.3 Ejecución
-
-```bash
-cd /home/santiago/Documentos/Tesis/dashboard
-./run.sh
-```
-
-El dashboard estará disponible en http://localhost:8501.
-
-### 9.4 Persistencia de Archivos
-
-Los archivos subidos se almacenan en `st.session_state` y persisten al cambiar de escenario. El botón "Limpiar archivos personalizados" elimina los archivos cargados y restaura los originales.
+El dashboard web de visualización no se incluye en este repositorio. Los resultados comparativos se inspeccionan directamente desde los CSV y las figuras de `Comparativa/resultados/`.
 
 ---
 
@@ -419,8 +373,9 @@ Los archivos subidos se almacenan en `st.session_state` y persisten al cambiar d
 | Archivo | Formato | Contenido |
 |---|---|---|
 | metricas.csv | CSV | Series temporales: Paso_Tiempo, Vehiculos_Activos, Cola_Actual, Velocidad_Promedio, TiempoEspera_Promedio, TiempoPerdido_Promedio, Arrival_Rate |
-| tripinfo.xml | XML | Datos por vehículo: id, depart, duration, waitingTime, timeLoss, vType, routeLength |
 | bin_edges_calibrados.npz | NumPy | Bordes de percentiles para discretización |
+
+Los `tripinfo.xml` por vehículo se generan en cada ejecución y no se versionan en estas carpetas; la comparativa sí versiona sus `tripinfo/` por semilla en `Comparativa/resultados/tripinfo/`.
 
 ### 10.2 Q-Learning (`Q-Learning/resultados/`)
 
@@ -428,7 +383,6 @@ Los archivos subidos se almacenan en `st.session_state` y persisten al cambiar d
 |---|---|---|
 | qlearning.pkl | Pickle | Tabla Q serializada (dict de numpy arrays) |
 | metricas.csv | CSV | step, system_total_stopped, system_mean_waiting_time, system_mean_speed |
-| tripinfo.xml | XML | Mismo formato que baseline |
 
 ### 10.3 DQN (`DQN/resultados/`)
 
@@ -437,7 +391,6 @@ Los archivos subidos se almacenan en `st.session_state` y persisten al cambiar d
 | best_model.zip | ZIP | Modelo DQN con mejor rendimiento |
 | dqn_ultimo.zip | ZIP | Último modelo DQN entrenado |
 | metricas.csv | CSV | Mismo formato que Q-Learning |
-| tripinfo.xml | XML | Mismo formato que baseline |
 
 ---
 
@@ -473,8 +426,8 @@ Los archivos subidos se almacenan en `st.session_state` y persisten al cambiar d
 ### 12.1 Generación de Demanda
 
 ```bash
-cd /home/santiago/Documentos/Tesis/Distribuciones
-/home/santiago/Documentos/Tesis/.venv/bin/python3 -c "
+cd Distribuciones
+python3 -c "
 import json
 with open('distribucion_weibull.ipynb') as f:
     nb = json.load(f)
@@ -484,14 +437,7 @@ exec(''.join(nb['cells'][2]['source']))  # Celda de generacion
 
 ### 12.2 Ejecución de Simulaciones
 
-Cada notebook contiene las celdas necesarias para ejecutar la simulación completa. Los archivos de resultados se generan automáticamente en las carpetas `resultados/`.
-
-### 12.3 Dashboard
-
-```bash
-cd /home/santiago/Documentos/Tesis/dashboard
-./run.sh
-```
+Cada notebook contiene las celdas necesarias para ejecutar la simulación completa. Los archivos de resultados se generan automáticamente en las carpetas `resultados/`. La comparativa (`Comparativa/comparacion_estrategias.ipynb`) usa semillas de evaluación 47--51, distintas de la semilla 42 usada en el entrenamiento.
 
 ---
 
